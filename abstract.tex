@@ -1,0 +1,81 @@
+\documentclass[12pt]{report}
+
+% Title page of thesis.tex followed by the abstract; compiles to abstract.pdf.
+\usepackage{graphicx}
+\graphicspath{{images/}}
+\usepackage[a4paper, margin=2.5cm]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[british]{babel}
+\usepackage{mathptmx}
+\usepackage{multicol}
+\usepackage{titlesec}
+\usepackage{setspace}
+\onehalfspacing
+
+\titleformat{\chapter}
+{\normalfont\huge\bfseries}
+{\thechapter}
+{1em}
+{}
+
+\usepackage{hyperref}
+\hypersetup{
+	pdftitle={Bio Inspired Planning for Intentional Movements in Collaborative Robotics - Abstract},
+	pdfauthor={Davide D'Acunto}
+}
+
+\begin{document}
+
+\begin{titlepage}
+    \centering
+    % \vspace*{.5cm}
+
+    \textbf{\Huge Università degli Studi di Salerno}
+
+    \vspace{0.5cm}
+    \huge Dipartimento di Ingegneria dell'Informazione ed Elettrica e Matematica Applicata
+
+    \vspace{0.5cm}
+
+    \LARGE Corso di Laurea Magistrale in Ingegneria Informatica (LM-32)
+
+    \vspace{0.5cm}
+    \includegraphics[width=170pt]{images/logo.png}
+
+    \vspace{0.5cm}
+    \huge Master Thesis in Natural Computation
+
+    \vspace{0.5cm}
+    \textbf{\huge Bio Inspired Planning for Intentional Movements in Collaborative Robotics}
+
+    \vspace{0.5cm}
+
+    \begin{multicols}{2}
+    \raggedright \textbf{\Large Supervisors:} \\
+    \Large \raggedright Prof. Angelo Marcelli \\
+    \Large \raggedright Prof. Pasquale Chiacchio \\
+
+    \columnbreak
+    \raggedleft \textbf{\Large Candidate:} \\
+    \raggedleft \Large Davide D'\!Acunto \\
+    \raggedleft \Large Num. 0622702524
+
+    \end{multicols}
+    \vspace{.5cm}
+    Academic Year 2025/26
+
+\end{titlepage}
+\pagenumbering{gobble}
+
+\chapter*{Abstract}
+
+Collaborative robots share their workspace with humans, and a robot that moves like a human is easier to predict and more comfortable to interact with. This thesis generates human-like three-dimensional movements by building them from the same elementary units into which human movements can be decomposed. Following the Kinematic Theory of rapid human movements, a movement is described as a sequence of overlapping strokes, each with a lognormal speed profile in time and a cubic Bézier segment in space.
+
+The movements were recorded with a haptic device, through a data collection system developed in \texttt{ROS2}. Eleven subjects learned sixteen tasks, each an ordered sequence of waypoints, with the help of haptic guidance, and then executed them without it, for a total of 3528 recordings. The strokes of every recording are extracted one at a time from its speed and its path: 3090 recordings were reconstructed, with a median path error below one millimetre and a median signal-to-noise ratio of the speed of 21.3~dB.
+
+A recurrent mixture density network with 23\,474 parameters learns the distribution of the stroke parameters conditioned on the waypoints of the task and on the previous stroke, and generates new movements one stroke at a time, with a determinism parameter that trades the diversity of the generated strokes for their fidelity. Trained on 1466 recordings of eight tasks, the network predicts the strokes of tasks it has never seen with a loss close to that of the tasks used to select it; its predictions are calibrated for most strokes, and the strokes it generates are mostly plausible, although they reproduce only about half of the variety of the recorded ones.
+
+Describing the movements through features with a meaning for motor control thus allows a small network to learn human movements from a laboratory campaign and to transfer them to new arrangements of waypoints. Besides a generator for the motion planning of collaborative robots, the work provides a dataset of three-dimensional movements and a method to describe them as strokes, which can support research on human motor control.
+
+\end{document}

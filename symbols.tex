@@ -6,8 +6,9 @@
 % In the template, \symsub is "_{index}" when a subscript is given (\mu\symsub: \sym{mu}_i is \mu_i), while \symsep and
 % \symidx add the index to a subscript of the symbol itself (\lambda_{s\symsep\symidx}: \sym{lams}_i is \lambda_{s,i}).
 % Changing a template changes the symbol everywhere; every key is one meaning. The only letters left with two meanings
-% are p (distribution and position), q (density q_theta and waypoints q_j), f (state update f_theta and waypoint frame)
-% and C (continuity class C^0 and Cholesky factors), which the context and the subscripts tell apart.
+% are b (speed minima b_k and bias vectors), p (distribution and position), q (density q_theta and waypoints q_j),
+% f (state update f_theta and waypoint frame) and C (continuity class C^0 and Cholesky factors), which the context and
+% the subscripts tell apart.
 % Chapter 4 does not use this list yet.
 
 % ------------------------------------------------------------------ kinematic model
@@ -43,7 +44,7 @@
 \defsymbol{nsamples}{N}{number of samples of a recording}
 \defsymbol[m]{position}{p\symsub}{measured position; $p_n$ is the position of sample $n$}
 \defsymbol[s]{samplingint}{\Delta t}{sampling interval}
-\defsymbol{minimum}{n\symsub}{sample index of a speed minimum}
+\defsymbol{minimum}{b\symsub}{sample index of a speed minimum, a boundary between the windows of the strokes}
 \defsymbol{nwindows}{M_0}{number of windows between the speed minima of a recording, before the strokes are filtered}
 \defsymbol{window}{\mathcal W\symsub}{window of the samples of a stroke}
 \defsymbol[s]{dtb}{\Delta t_b}{minimum time between two speed minima}
