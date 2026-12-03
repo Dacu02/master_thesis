@@ -12,12 +12,16 @@
 \usepackage{titlesec}
 \usepackage{setspace}
 \onehalfspacing
+\usepackage{enumitem}
 
 \titleformat{\chapter}
 {\normalfont\huge\bfseries}
 {\thechapter}
 {1em}
 {}
+\titlespacing*{\chapter}{0pt}{0pt}{20pt}
+\titleformat*{\section}{\normalfont\Large\bfseries}
+\titlespacing*{\section}{0pt}{2ex plus .5ex minus .2ex}{.6ex plus .2ex}
 
 \usepackage{hyperref}
 \hypersetup{
@@ -67,15 +71,30 @@
 
 \end{titlepage}
 \pagenumbering{gobble}
+\singlespacing  % the abstract fits on one page
 
 \chapter*{Abstract}
 
-Collaborative robots share their workspace with humans, and a robot that moves like a human is easier to predict and more comfortable to interact with. This thesis generates human-like three-dimensional movements by building them from the same elementary units into which human movements can be decomposed. Following the Kinematic Theory of rapid human movements, a movement is described as a sequence of overlapping strokes, each with a lognormal speed profile in time and a cubic Bézier segment in space.
+\section*{Description of the Problem Addressed}
 
-The movements were recorded with a haptic device, through a data collection system developed in \texttt{ROS2}. Eleven subjects learned sixteen tasks, each an ordered sequence of waypoints, with the help of haptic guidance, and then executed them without it, for a total of 3528 recordings. The strokes of every recording are extracted one at a time from its speed and its path: 3090 recordings were reconstructed, with a median path error below one millimetre and a median signal-to-noise ratio of the speed of 21.3~dB.
+Collaborative robots share their workspace with humans, so their motion has to be safe, comfortable and predictable, and robot motion that follows human kinematics shortens the reaction times of human partners, reduces the forces they apply and is perceived as more comfortable. This thesis addresses the generation of human-like movements in three-dimensional space: given the ordered waypoints of a task, it produces both the path and the time law of a trajectory that approaches them as a human movement would. This requires acquiring human movements, describing them with a few parameters meaningful for motor control, learning their distribution given the waypoints, and evaluating movements that have no single ground truth.
 
-A recurrent mixture density network with 23\,474 parameters learns the distribution of the stroke parameters conditioned on the waypoints of the task and on the previous stroke, and generates new movements one stroke at a time, with a determinism parameter that trades the diversity of the generated strokes for their fidelity. Trained on 1466 recordings of eight tasks, the network predicts the strokes of the test tasks, never used in training, with a loss close to that of the validation tasks used to select it; its predictions are calibrated for most strokes, and the strokes it generates are mostly plausible, although they reproduce only about half of the variety of the recorded ones.
+\section*{Positioning in the Contemporary Technical Context}
 
-Describing the movements through features with a meaning for motor control thus allows a small network to learn human movements from a laboratory campaign and to transfer them to new arrangements of waypoints. Besides a generator for the motion planning of collaborative robots, the work provides a dataset of three-dimensional movements and a method to describe them as strokes, which can support research on human motor control.
+Human-like robot motion has been obtained with minimum-jerk interpolation, movement primitives learned from demonstration and time laws planned along prescribed paths. The Kinematic Theory of rapid human movements describes a movement as a superimposition of strokes with lognormal speed profiles, and underlies a comfort index for robots in physical interaction, where only the time law changes, along planar paths. Its applications mostly concern planar handwriting, and the only three-dimensional synthesis sets the stroke parameters by heuristic rules. A planner that learns both path and time law of human-like three-dimensional movements from recordings is still missing; this work builds one with recurrent mixture density networks.
+
+\section*{Candidate's Personal Contribution}
+
+The candidate designed and implemented the whole pipeline:
+\begin{itemize}[leftmargin=*, itemsep=.3ex, topsep=.5ex]
+    \item a \texttt{ROS2} data collection system for a haptic device, which guides the subject through the waypoints and records the movements, with the protocol, sixteen tasks and the resulting dataset;
+    \item a method that reconstructs every movement as strokes with a lognormal speed profile and a cubic Bézier path, and an analysis of which lognormal parameters the speed determines;
+    \item a recurrent mixture density network that generates movements one stroke at a time from the waypoints and the previous stroke, with a determinism parameter;
+    \item an evaluation based on likelihood, calibration, the precision, density and coverage of the strokes, and a probabilistic tube of the paths.
+\end{itemize}
+
+\section*{Description of Applied and Experimental Work}
+
+Eleven subjects learned sixteen tasks with haptic guidance and executed them without it, for 3528 recordings; 3090 were reconstructed, with a median path error below one millimetre and a median signal-to-noise ratio of the speed of 21.3~dB. Trained on eight tasks, the network, with 23\,474 parameters, predicts the strokes of the test tasks, never used in training, with a loss close to that of the validation tasks, and is calibrated for most strokes. Its strokes are mostly plausible but reproduce about half of the recorded variety, and at intermediate determinism its paths match the spread of the subjects in five of the sixteen tasks, two of them test tasks, while the letters remain the hardest.
 
 \end{document}
