@@ -1019,7 +1019,7 @@ The reconstructed recordings are split by task into three sets, training, valida
 A batch is made of whole recordings, shuffled at every epoch, and the strokes of every recording are processed in order, carrying the state of the LSTM. The previous-stroke inputs are the recorded ones (teacher forcing, Section~\ref{sec:data_generation_system}), so all the strokes of a batch are computed in a single pass.
 
 \paragraph{Loss}
-The network is trained by maximum likelihood: the loss is the negative log-likelihood of the recorded output features under the predicted mixture, averaged over the $\sym{nbatch}$ strokes of a batch,
+The network is trained by maximum likelihood: the loss is the negative log-likelihood of the recorded output features, standardised as in Section~\ref{sec:features}, under the predicted mixture, averaged over the $\sym{nbatch}$ strokes of a batch,
 \begin{equation}
     \sym{loss}(\sym{modelparams})=-\frac1{\sym{nbatch}}\sum_{i=1}^{\sym{nbatch}}\ln \sym{qtheta}\left(\sym{obs}_{i,\sym*{dimset}_i};\,\sym{state}_i\right),\qquad
     \sym{qtheta}\left(\sym{obs}_{\sym*{dimset}};\,\sym{state}\right)=\sum_{k=1}^{\sym{ncomp}}\sym{mixweight}_k\,\sym{gaussian}\left(\sym{obs}_{\sym*{dimset}};\ \sym{mixmean}_{k,S},\ \sym{covariance}_{k,SS}\right),
@@ -1040,7 +1040,7 @@ since the density of a single component can underflow when the stroke lies far f
 \paragraph{First and later strokes}
 The network predicts the same $\sym{dimension}$ output dimensions for every stroke, but not all of them exist for every stroke: the start handle $\sym{handle}_{s,0}$ exists only for the first stroke of a recording, while $\sym{peakdelay}_i$ and the relative start tangent length exist only for the later ones, whose start direction is fixed by the previous stroke. The loss of a stroke is therefore computed on the marginal of the predicted mixture over the dimensions $\sym{dimset}_i$ that exist for it, eleven for a first stroke and ten for a later one. The marginal of a mixture is the mixture of the marginals with the same weights, and the marginal of a Gaussian keeps the entries of the mean and of the covariance on the retained dimensions, as in Equation~\eqref{eq:nll_loss}. The Cholesky factor of $\sym{covariance}_{k,SS}$ is obtained without forming the covariance, whose condition number is the square of that of its factor: with $\sym{mixchol}_{k,S}$ the rows of $\sym{mixchol}_k$ in $S$, the QR decomposition $\sym{mixchol}_{k,S}^\top=QR$ gives $\sym{covariance}_{k,SS}=\sym{mixchol}_{k,S}\sym{mixchol}_{k,S}^\top=R^\top Q^\top QR=R^\top R$, so $R^\top$, with its columns changed in sign where its diagonal is negative, is the required factor.
 
-A single network thus learns both kinds of stroke and shares between them everything they have in common: the layers, and the ten dimensions that exist for both. A placeholder value for the missing dimensions would instead be a target that the network could predict exactly: it would be rewarded for giving them the smallest variance allowed, an easy gain that would dominate the loss and distort the correlations with the real dimensions. With the marginal, the prediction on the missing dimensions has no effect on the loss of the stroke, and the rebuild of Section~\ref{sec:features} ignores it in generation. As a consequence, the losses of first and later strokes are densities over spaces of different dimension, and are not compared with each other.
+A single network thus learns both kinds of stroke and shares between them everything they have in common: the layers, and the eight dimensions that exist for both. A placeholder value for the missing dimensions would instead be a target that the network could predict exactly: it would be rewarded for giving them the smallest variance allowed, an easy gain that would dominate the loss and distort the correlations with the real dimensions. With the marginal, the prediction on the missing dimensions has no effect on the loss of the stroke, and the rebuild of Section~\ref{sec:features} ignores it in generation. As a consequence, the losses of first and later strokes are densities over spaces of different dimension, and are not compared with each other.
 
 \paragraph{Regularisation}
 Besides dropout, the training uses five measures.
@@ -1295,7 +1295,7 @@ A small loss does not guarantee that the predicted spread is right. The calibrat
 \begin{equation}
     u=\Pr_{\sym{predsample}\sim \sym{qtheta}}\left[\sym{qtheta}(\sym{predsample})\le \sym{qtheta}(\sym{obs})\right]
 \end{equation}
-is the probability that a stroke $\sym{predsample}$ drawn from the prediction is less probable than the recorded one, estimated with 1000 samples per stroke. If the prediction is calibrated, $u$ is uniform in $[0,1]$, and the recorded stroke falls inside the highest-density region of nominal probability $\alpha$ for a fraction $\alpha$ of the strokes, since it lies inside that region exactly when $u\ge1-\alpha$. An excess of large values of $u$ means that the prediction is too wide, an excess of small values that it is too narrow or misplaced. The coverage of the 50\,\% and 90\,\% regions summarises the histogram of $u$.
+is the probability that a stroke $\sym{predsample}$ drawn from the prediction is less probable than the recorded one, estimated with 1000 samples per stroke. If the prediction is calibrated, $u$ is uniform in $[0,1]$, and the recorded stroke falls inside the highest-density region of nominal probability $\alpha$ for a fraction $\alpha$ of the strokes, since it lies inside that region exactly when $u\ge1-\alpha$. An excess of large values of $u$ means that the prediction is too wide, an excess of small values that it is too narrow or misplaced. The fraction of strokes inside the 50\,\% and 90\,\% regions summarises the histogram of $u$.
 
 \subsection{Precision, Density and Coverage}
 \label{sec:precision_density_coverage}
@@ -1308,7 +1308,7 @@ The strokes generated in free running, where every stroke is conditioned on the 
     \end{gathered}
 \end{equation}
 where $\mathds 1[\cdot]$ equals one when its argument holds and zero otherwise.
-Precision~\cite{kynkaanniemi2019improved} is the fraction of generated strokes that fall in the region of the recorded ones; density~\cite{naeem2020reliable} also counts how many recorded neighbourhoods contain each of them, so that its expected value is one when the two distributions match and it exceeds one when the generated strokes crowd the densest region; coverage~\cite{naeem2020reliable} is the fraction of recorded neighbourhoods reached by at least one generated stroke, and measures diversity; when the two distributions match and $M=N$, its expected value approaches $1-2^{-k}$ rather than one~\cite{naeem2020reliable}. The three metrics are computed for $S=30$ random splits, each with its own subsample of the generated strokes, and their mean and standard deviation over the splits are reported. In every split, the second half of the recorded strokes, scored in the same way, gives the values that a generator indistinguishable from the subjects would reach. For every task, as many sequences are generated as there are recorded trials, each with its own random seed, at the determinism values $\sym{determinism}=0,0.1,\dots,1$.
+Precision~\cite{kynkaanniemi2019improved} is the fraction of generated strokes that fall in the region of the recorded ones; density~\cite{naeem2020reliable} also counts how many recorded neighbourhoods contain each of them, so that its expected value is one when the two distributions match and it exceeds one when the generated strokes crowd the densest region; coverage~\cite{naeem2020reliable} is the fraction of recorded neighbourhoods reached by at least one generated stroke, and measures diversity; when the two distributions match and $M=N$, its expected value approaches $1-2^{-k}$ rather than one~\cite{naeem2020reliable}. The three metrics are computed for $S=30$ random splits, each with its own subsample of the generated strokes, and averaged over the splits; the results report, for every set of tasks, the mean and the standard deviation over its tasks. In every split, the second half of the recorded strokes, scored in the same way, gives the values that a generator indistinguishable from the subjects would reach. For every task, as many sequences are generated as there are recorded trials, each with its own random seed, at the determinism values $\sym{determinism}=0,0.1,\dots,1$.
 
 \subsection{Probabilistic Path Tube}
 \label{sec:path_tube}
@@ -1359,7 +1359,7 @@ For every task and determinism, as many paths are generated in free running as t
 \end{itemize}
 
 \paragraph{Statistical tests}
-If the generator reproduces the spread of the subjects, every generated path falls inside the whole-path tube with the same probability as a recorded path, and the number of generated paths inside it follows a binomial distribution. An exact two-sided binomial test of this number against the fraction of recorded paths inside the tube tells whether the generator is significantly more variable, or more regular, than the subjects. The two-sample Kolmogorov--Smirnov test compares the distributions of the scores. Both tests are applied to every task, with a Holm correction over the sixteen tasks. Since the recorded scores are computed leave-one-out from the same recorded paths, they are not fully independent, and the $p$-values of the Kolmogorov--Smirnov test are approximate.
+If the generator reproduces the spread of the subjects, every generated path falls inside the whole-path tube with the same probability as a recorded path, and the number of generated paths inside it follows a binomial distribution. An exact two-sided binomial test of this number against the fraction of recorded paths inside the tube tells whether the generator is significantly more variable, or more regular, than the subjects. The two-sample Kolmogorov--Smirnov test compares the distributions of the scores. Both tests are applied to every task, and the Holm correction is applied over the sixteen tasks, separately for each test and each value of the determinism. Since the recorded scores are computed leave-one-out from the same recorded paths, they are not fully independent, and the $p$-values of the Kolmogorov--Smirnov test are approximate.
 
 \section{Experimental Data}
 \label{sec:experimental_data}
@@ -1421,7 +1421,7 @@ The settings of the data processing pipeline introduced in Chapter~3 are listed 
 \end{table}
 
 \subsection{Reconstruction Quality}
-The loss of information of the representation is measured on every reconstructed recording, over the span of its kept strokes, by two mean squared errors: between the recorded speed and the sum of the lognormals of the strokes, and between the recorded positions and the Bézier chain at equal normalized arc length, averaged over the samples and over the three coordinates. Their distributions by family are shown in Figure~\ref{fig:reconstruction_errors} where the square roots of the medians give the errors in the units of speed and length. The quality of the kinematic reconstruction is also summarised, as in the Sigma-Lognormal literature, by the signal-to-noise ratio of the speed over the whole recording, $10\log_{10}\big(\sum_n \lVert\sym{velocity}_n\rVert^2/\sum_n (\lVert\sym{velocity}_n\rVert-\hat v_n)^2\big)$, where $\hat v_n$ is the sum of the lognormals of the strokes at sample $n$.
+The loss of information of the representation is measured on every reconstructed recording, over the span of its kept strokes, by two mean squared errors: between the recorded speed and the sum of the lognormals of the strokes, and between the recorded positions and the Bézier chain at equal normalized arc length, averaged over the samples and over the three coordinates. Their distributions by family are shown in Figure~\ref{fig:reconstruction_errors} where the square roots of the medians give the errors in the units of speed and length; since the error of the path is averaged over the three coordinates, the root-mean-square distance between the two paths is $\sqrt3$ times its square root. The quality of the kinematic reconstruction is also summarised, as in the Sigma-Lognormal literature, by the signal-to-noise ratio of the speed over the whole recording, $10\log_{10}\big(\sum_n \lVert\sym{velocity}_n\rVert^2/\sum_n (\lVert\sym{velocity}_n\rVert-\hat v_n)^2\big)$, where $\hat v_n$ is the sum of the lognormals of the strokes at sample $n$.
 
 \begin{figure}[htbp]
     \centering
@@ -1430,7 +1430,7 @@ The loss of information of the representation is measured on every reconstructed
     \label{fig:reconstruction_errors}
 \end{figure}
 
-The geometric representation is accurate: the median distance between the recorded and the reconstructed path is below one millimetre, on paths some ten centimetres long. The kinematic representation is less tight, with a median error of about 31~mm/s on peak speeds of several hundred millimetres per second, and a median signal-to-noise ratio of the speed over the whole recording of 21.3~dB. Its error is lowest for the single strokes, whose speed is a single lognormal, and highest for the letters, whose three strokes overlap; in the recordings inspected, such as those of Figure~\ref{fig:reconstruction_examples}, the largest deviations lie in the valleys between consecutive strokes and in the final tail of the movement, where the recorded speed does not follow the shape of a lognormal. Among the paths, the reversals have the largest error, probably because a cubic segment cannot follow the sharp turn of the hand at the reversal point.
+The geometric representation is accurate: the median root-mean-square distance between the recorded and the reconstructed path is below one millimetre, from 0.4 to 0.8~mm depending on the family, on paths some ten centimetres long. The kinematic representation is less tight, with a median error of about 31~mm/s on peak speeds of several hundred millimetres per second, and a median signal-to-noise ratio of the speed over the whole recording of 21.3~dB. Its error is lowest for the single strokes, whose speed is a single lognormal, and highest for the letters, whose three strokes overlap; in the recordings inspected, such as those of Figure~\ref{fig:reconstruction_examples}, the largest deviations lie in the valleys between consecutive strokes and in the final tail of the movement, where the recorded speed does not follow the shape of a lognormal. Among the paths, the reversals have the largest error, probably because a cubic segment cannot follow the sharp turn of the hand at the reversal point.
 
 \subsection{Data Split}
 \label{sec:data_split}
@@ -1442,7 +1442,7 @@ The families of the validation and test tasks also appear in training, and so do
 \label{sec:statistical_significance}
 Every configuration is trained with several seeds, and the variation of the validation loss between the seeds of the same configuration is the reference against which the differences between configurations are judged. In the hyperparameter grid (Section~\ref{sec:hyperparameter_search}) the standard deviation of the validation loss between the seeds of a configuration is about 0.07 nats per stroke. With 2304 configurations and three seeds each at the chosen rotation angle, an analysis of variance finds every main effect significant even after a Bonferroni correction, so the importance of a hyperparameter is judged by the size of its effect rather than by its $p$-value: only the number of components, the width of the LSTM, the number of recordings per batch and the width of the head change the loss by more than 0.04 nats per stroke.
 
-The best configurations of the grid differ by less than this variation between seeds: the fifteen best ones have mean validation losses within 0.06 nats per stroke of each other, so their differences are not significant and their ranking is mostly due to chance. Among them, the configuration that takes the best value of every hyperparameter in Table~\ref{tab:hyperparameter_effects} was chosen; it is the second of the ranking, 0.002 nats per stroke from the first, which differs only in the clipping threshold. Since the best average among many noisy averages is optimistic, the chosen configuration was trained again with 100 new seeds to estimate its performance without this bias: its mean validation loss is 12.37 nats per stroke, against 12.28 in the grid, with a standard deviation of 0.06 nats per stroke between the seeds.
+The best configurations of the grid differ by less than this variation between seeds: the fifteen best ones have mean validation losses within 0.06 nats per stroke of each other, about one standard error of the difference between two means of three seeds, $0.07\sqrt{2/3}\approx0.057$ nats per stroke, so their differences are not significant and their ranking is mostly due to chance. Among them, the configuration that takes the best value of every hyperparameter in Table~\ref{tab:hyperparameter_effects} was chosen; it is the second of the ranking, 0.002 nats per stroke from the first, which differs only in the clipping threshold. Since the best average among many noisy averages is optimistic, the chosen configuration was trained again with 100 new seeds to estimate its performance without this bias: its mean validation loss is 12.37 nats per stroke, against 12.28 in the grid, with a standard deviation of 0.06 nats per stroke between the seeds.
 
 The probabilistic path tube of Section~\ref{sec:path_tube} provides statistical tests at the level of whole movements. They were computed for the trained network with the median validation loss, on the sixteen tasks, at three values of the determinism, with as many generated paths per task as recorded trials (146 to 218); no generated path failed to be rebuilt. The recorded paths, scored leave-one-out, lie inside their whole-path tubes in 94.5--95.0\,\% of the cases, by construction, and keep 91--96\,\% of their points inside the pointwise tube. Table~\ref{tab:path_tube} summarises the results by set of tasks.
 
@@ -1470,7 +1470,7 @@ The probabilistic path tube of Section~\ref{sec:path_tube} provides statistical 
     \end{tabular}
 \end{table}
 
-With pure sampling, $\sym{determinism}=0$, the generated paths are significantly more variable than the recorded ones in every task (binomial test, $p<0.001$ after the Holm correction): on average only 31\,\% of them lie inside the tube, and as few as 5--7\,\% for the letters, whose three strokes accumulate the errors of free running. Yet half to two thirds of their points lie inside the pointwise tube, so the generated paths leave the tube along a part of the movement rather than everywhere. With $\sym{determinism}=1$ every generated path lies inside the tube, significantly more often than the recorded paths ($p\le0.001$ in every task), and the Kolmogorov--Smirnov test rejects in every task: all the generated paths stay close to the mean path, without the variability of the subjects. At $\sym{determinism}=0.5$ the fraction inside the tube is compatible with that of the recorded paths in five tasks, \texttt{CHECK\_XY}, \texttt{CHECK\_XZ} and \texttt{HOOK\_XY} among the training tasks and \texttt{BURSTc\_XZ} and \texttt{BURSTs\_YZ} among the test tasks; in three of them, \texttt{HOOK\_XY}, \texttt{BURSTc\_XZ} and \texttt{BURSTs\_YZ}, the Kolmogorov--Smirnov test does not reject either, so that the generated paths are statistically indistinguishable from the recorded ones in the tube. The letters, with 32--50\,\% of the paths inside the tube, and the non-planar reversal, with 69\,\%, remain far from the spread of the subjects. The path tube therefore confirms, at the level of whole movements, the compromise found with precision and coverage at intermediate determinism, and shows that the network reaches the spread of the subjects on some test tasks, while the tasks with more strokes remain the hardest, whether seen in training or not. These tests concern a single trained network: the variability between networks trained with different seeds is not included.
+With pure sampling, $\sym{determinism}=0$, the generated paths are significantly more variable than the recorded ones in every task (binomial test, $p<0.001$ after the Holm correction): on average only 31\,\% of them lie inside the tube, and as few as 5--7\,\% for the letters, whose three strokes accumulate the errors of free running. Yet half to two thirds of their points lie inside the pointwise tube, so the generated paths leave the tube along a part of the movement rather than everywhere. With $\sym{determinism}=1$ every generated path lies inside the tube, significantly more often than the recorded paths ($p\le0.001$ in every task), and the Kolmogorov--Smirnov test rejects in every task: all the generated paths stay close to the mean path, without the variability of the subjects. At $\sym{determinism}=0.5$ the fraction inside the tube is compatible with that of the recorded paths in five tasks, \texttt{CHECK\_XY}, \texttt{CHECK\_XZ} and \texttt{HOOK\_XY} among the training tasks and \texttt{BURSTc\_XZ} and \texttt{BURSTs\_YZ} among the test tasks; in three of them, \texttt{HOOK\_XY}, \texttt{BURSTc\_XZ} and \texttt{BURSTs\_YZ}, the Kolmogorov--Smirnov test does not reject either, so that neither test detects a difference between the generated and the recorded paths in the tube. The letters, with 32--50\,\% of the paths inside the tube, and the non-planar reversal, with 69\,\%, remain far from the spread of the subjects. The path tube therefore confirms, at the level of whole movements, the compromise found with precision and coverage at intermediate determinism, and shows that the network reaches the spread of the subjects on some test tasks, while the tasks with more strokes remain the hardest, whether seen in training or not. These tests concern a single trained network: the variability between networks trained with different seeds is not included.
 
 \section{System Evaluation}
 \label{sec:system_evaluation}
@@ -1481,23 +1481,23 @@ The grid of Table~\ref{tab:hyperparameter_grid} contains $2^9\cdot3^2=4608$ conf
 
 \begin{table}[htbp]
     \centering
-    \caption{Hyperparameter grid and chosen values.}
+    \caption[Hyperparameter grid and chosen values]{Hyperparameter grid and chosen values. The widths are numbers of units, the dropout rate applies to the trunk and to the head, the clipping threshold to the global norm of the gradient, and the noise on the previous stroke is a standard deviation in standardised units.}
     \label{tab:hyperparameter_grid}
     \begin{tabular}{lll}
         \toprule
         Hyperparameter & Values & Chosen\\
         \midrule
-        Width of the LSTM and of the trunk & 32, 64 & 32\\
-        Width of the hidden layer of the head & 32, 64 & 64\\
+        LSTM and trunk width & 32, 64 & 32\\
+        Head width & 32, 64 & 64\\
         Mixture components $\sym{ncomp}$ & 2, 4, 6 & 2\\
-        Dropout rate, trunk and head & 0.2, 0.4 & 0.2\\
+        Dropout rate & 0.2, 0.4 & 0.2\\
         Learning rate & $10^{-4}$, $3\cdot10^{-4}$ & $3\cdot10^{-4}$\\
         Weight decay & 0, $10^{-4}$ & $10^{-4}$\\
         Recordings per batch & 4, 8, 16 & 4\\
-        Clipping threshold of the gradient norm & 1, 10 & 1\\
-        Noise on the previous stroke (standard deviation) & 0.02, 0.1 & 0.02\\
-        Probability of the rotations & 0.75, 1 & 1\\
-        Largest angle of the rotations & $30^\circ$, $180^\circ$ & $180^\circ$\\
+        Gradient clipping threshold & 1, 10 & 1\\
+        Noise on the previous stroke & 0.02, 0.1 & 0.02\\
+        Rotation probability & 0.75, 1 & 1\\
+        Largest rotation angle & $30^\circ$, $180^\circ$ & $180^\circ$\\
         \bottomrule
     \end{tabular}
 \end{table}
@@ -1516,7 +1516,7 @@ The largest angle of the rotations dominates all the other hyperparameters: on a
                                                   & 4                                  & 12.559          &                        &                                 \\
                                                   & 6                                  & 12.623          &                        &                                 \\
         \midrule
-        \multirow{2}{*}{LSTM width}               & \textbf{32}                        & \textbf{12.531} & \multirow{2}{*}{0.052} & \multirow{2}{*}{[0.049, 0.056]} \\
+        \multirow{2}{*}{LSTM and trunk width}     & \textbf{32}                        & \textbf{12.531} & \multirow{2}{*}{0.052} & \multirow{2}{*}{[0.049, 0.056]} \\
                                                   & 64                                 & 12.583          &                        &                                 \\
         \midrule
         \multirow{3}{*}{Recordings per batch}     & \textbf{4}                         & \textbf{12.539} & \multirow{3}{*}{0.049} & \multirow{3}{*}{[0.044, 0.053]} \\
@@ -1529,19 +1529,19 @@ The largest angle of the rotations dominates all the other hyperparameters: on a
         \multirow{2}{*}{Weight decay}             & 0                                  & 12.572          & \multirow{2}{*}{0.029} & \multirow{2}{*}{[0.025, 0.032]} \\
                                                   & \textbf{\boldmath$10^{-4}$}        & \textbf{12.543} &                        &                                 \\
         \midrule
-        \multirow{2}{*}{Gradient clipping}        & \textbf{1}                         & \textbf{12.543} & \multirow{2}{*}{0.028} & \multirow{2}{*}{[0.025, 0.032]} \\
+        \multirow{2}{*}{Gradient clipping threshold} & \textbf{1}                         & \textbf{12.543} & \multirow{2}{*}{0.028} & \multirow{2}{*}{[0.025, 0.032]} \\
                                                   & 10                                 & 12.571          &                        &                                 \\
         \midrule
-        \multirow{2}{*}{Dropout}                  & \textbf{0.2}                       & \textbf{12.543} & \multirow{2}{*}{0.028} & \multirow{2}{*}{[0.024, 0.031]} \\
+        \multirow{2}{*}{Dropout rate}             & \textbf{0.2}                       & \textbf{12.543} & \multirow{2}{*}{0.028} & \multirow{2}{*}{[0.024, 0.031]} \\
                                                   & 0.4                                & 12.571          &                        &                                 \\
         \midrule
         \multirow{2}{*}{Learning rate}            & $10^{-4}$                          & 12.569          & \multirow{2}{*}{0.023} & \multirow{2}{*}{[0.019, 0.026]} \\
                                                   & \textbf{\boldmath$3\times10^{-4}$} & \textbf{12.546} &                        &                                 \\
         \midrule
-        \multirow{2}{*}{Augmentation probability} & 0.75                               & 12.568          & \multirow{2}{*}{0.021} & \multirow{2}{*}{[0.017, 0.024]} \\
+        \multirow{2}{*}{Rotation probability}     & 0.75                               & 12.568          & \multirow{2}{*}{0.021} & \multirow{2}{*}{[0.017, 0.024]} \\
                                                   & \textbf{1}                         & \textbf{12.547} &                        &                                 \\
         \midrule
-        \multirow{2}{*}{Noise on previous stroke} & \textbf{0.02}                      & \textbf{12.549} & \multirow{2}{*}{0.016} & \multirow{2}{*}{[0.012, 0.019]} \\
+        \multirow{2}{*}{Noise on the previous stroke} & \textbf{0.02}                      & \textbf{12.549} & \multirow{2}{*}{0.016} & \multirow{2}{*}{[0.012, 0.019]} \\
                                                   & 0.1                                & 12.565          &                        &                                 \\
         \bottomrule
     \end{tabular}
@@ -1583,7 +1583,7 @@ The chosen configuration was trained with 100 new seeds (Section~\ref{sec:statis
 \end{figure}
 
 \subsection{Results}
-Table~\ref{tab:nll_sets} reports the loss of the final network on the three sets of tasks. The strokes of the training tasks are the recordings the network was trained on, so their loss is lower and gives an upper bound of the performance on new repetitions of known tasks. The losses on the validation and test tasks, both never seen in training, are close to each other, so the choice of the configuration on the validation tasks did not make the validation loss noticeably optimistic.
+Table~\ref{tab:nll_sets} reports the loss of the final network on the three sets of tasks. The strokes of the training tasks are the recordings the network was trained on, so their loss is lower and gives an upper bound of the performance on new repetitions of known tasks. The losses on the validation and test tasks, both excluded from the weight updates, are close to each other, which is consistent with the choice of the configuration on the validation tasks not having made the validation loss noticeably optimistic; since the two sets contain different tasks, the comparison cannot rule out a small optimism.
 
 \begin{table}[htbp]
     \centering
